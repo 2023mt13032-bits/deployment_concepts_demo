@@ -1,0 +1,60 @@
+name: HIMS CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CI_CD/**"                 # only run when the CI_CD folder changes
+      - ".github/workflows/**"
+
+jobs:
+
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: CI_CD   # run every command inside the CI_CD folder
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install libraries
+        run: pip install -r requirements.txt pytest httpx2
+
+      - name: Run the tests
+        run: pytest -v
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: CI_CD
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Log in to GitHub's image registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Build and push the Docker image
+        run: |
+          IMAGE=ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/hims-api
+          docker build -t $IMAGE:${{ github.sha }} --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" .
+          docker push $IMAGE:${{ github.sha }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Deploy
+        run: echo "Deploying HIMS image ${{ github.sha }} to the hospital server"

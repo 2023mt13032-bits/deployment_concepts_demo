@@ -1,0 +1,6 @@
+Every time a developer changes the HIMS code, a robot on GitHub runs the tests. 
+If they pass, it packs the API into a Docker image and gets it ready to deploy. 
+If any test fails, everything stops, so broken code never reaches the hospital. 
+
+We'll build one pipeline with three stages:
+push code  →  1. TEST  →  2. BUILD image  →  3. DEPLOY (waits for your approval)
