@@ -1,0 +1,54 @@
+At the end of the Docker lesson, removing the container wiped every patient.
+A hospital can't lose records on a restart. 
+So we keep patients in a PostgreSQL database, running in its own container next to the API. 
+Two containers are already awkward to start by hand. 
+Docker Compose is the main switch: one file describes both, and one command starts them together.
+
+Before you start: make sure nothing from the Docker lesson is still running.
+run command : docker ps
+
+#######################
+
+
+The data now survives
+- In /docs, admit a patient with POST /patients: {"name":"Fatima Begum","age":52,"ward":"General Medicine"}. She gets patient 3.
+- Discharge Ravi with PATCH /patients/2 and body {"status":"discharged"}.
+- Throw the API container away and make a new one:
+bash command below run it:
+docker compose up -d --force-recreate api
+- Run GET /patients again. Fatima is still there and Ravi is still discharged.
+
+Recreating the container wiped everything. Now the API container is disposable, but the data isn't.
+It lives in the database, and the database keeps it in a volume: the fridge outside the lunchbox.
+
+You can also Look inside the database directly
+docker compose exec db psql -U hims -d hims -c "SELECT * FROM patients;"
+
+Concept: this asks the database itself, without going through the API. It shows the same rows: the API and the database agree.
+
+
+Logs:
+commands:
+docker compose logs api
+docker compose logs db
+
+Concept: each service keeps its own logs. 
+The API log shows every request, and the database log shows it starting up and running init.sql.
+
+commands:
+docker compose down
+docker compose up -d
+
+Concept: down removes the containers and the network but keeps the volume, so the data is safe.
+
+commands:
+docker compose down -v
+docker compose up -d
+Concept: -v also deletes the volume, so the data is gone and init.sql runs again on an empty database.
+This is handy for resetting a demo, and dangerous on a real hospital server.
+
+#####
+
+Compose means many containers, one file and one command. 
+Services share a network and find each other by name. 
+Volumes keep data safe when containers are removed. Compose is great for development, testing and small deployments.

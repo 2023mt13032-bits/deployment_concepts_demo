@@ -1,0 +1,43 @@
+services:
+
+  db:                                   # service 1: the database
+    image: postgres:16                  # a ready-made image from Docker Hub
+    environment:
+      POSTGRES_USER: hims
+      POSTGRES_PASSWORD: ${DB_PASSWORD} # read from the .env file
+      POSTGRES_DB: hims
+    volumes:
+      - pgdata:/var/lib/postgresql/data          # the data lives in a volume
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql   # starting data
+    healthcheck:                        # "is the database ready yet?"
+      test: ["CMD-SHELL", "pg_isready -U hims -d hims"]
+      interval: 5s
+      retries: 10
+
+  api:                                  # service 2: our HIMS API
+    build: .                            # built from our Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      HOSPITAL_NAME: Gandhi Hospital
+      DATABASE_URL: postgresql://hims:${DB_PASSWORD}@db:5432/hims
+    depends_on:
+      db:
+        condition: service_healthy      # start only when the database is ready
+
+volumes:
+  pgdata:                               # storage that survives containers
+
+
+# Concept: walk through it with the "What you describe in the compose file" table from the notes.
+# services: two containers, db and api.
+# image vs. build: the database uses a ready image, and the API is built from our Dockerfile.
+# ports: only the API is reachable from outside. The database isn't, which is safer.
+# environment: settings, with the password coming from .env.
+# volumes: where the patient data is kept.
+# depends_on: start the database first, and wait until it's healthy.
+
+# Also point at @db:5432 in DATABASE_URL. The API finds the database by its service name, db.
+
+# To start run this command: docker compose up -d --build
+# to check run this command: docker compose ps
