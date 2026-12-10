@@ -6,7 +6,7 @@ app = FastAPI()
 def home():
     return {"message": "HIMS API is running"}
 
-# to run : uvicorn main1:app --reload --host 0.0.0.0 --port 8000
+# to run : python -m uvicorn main1:app --reload --host 0.0.0.0 --port 8000
 
 #concept
 # The browser is the client. It sent a GET request to the endpoint /.

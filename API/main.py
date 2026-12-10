@@ -74,7 +74,7 @@ def predict_readmission(data: RiskInput):
     return {"readmission_risk": risk, "high_risk": risk >= 0.5}
 
 
-# to run : uvicorn main1:app --reload --host 0.0.0.0 --port 8000
+# to run : python -m uvicorn main1:app --reload --host 0.0.0.0 --port 8000
 
 #concepts
 # {patient_id} in the address picks one patient: /patients/1 is Lakshmi.
