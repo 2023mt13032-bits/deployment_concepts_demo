@@ -1,0 +1,45 @@
+A data scientist has trained a model that predicts whether a patient will be readmitted within 30 days, and saved it as a file. 
+Our job is to:
+1. Deploy it, so the HIMS can ask it questions.
+2. Log every prediction, like a diary.
+3. Monitor it, like a dashboard that warns us when it stops being reliable.
+
+pip install requirements first
+then run python train_model.py
+Concept: a file called model.joblib has appeared. That file is the trained model. From now on we never train again; we only use it.
+Remember the number 53.7. It's what "normal" patients looked like when the model learned, and we'll use it for monitoring.
+
+
+main.py
+Concept: the three parts of the main.py file.
+
+- Deployment: joblib.load reads the model file once, and /predict uses it. Every answer includes the model version.
+
+- Logging: every prediction is written down with its time, model version, inputs, result and response time. 
+It goes to the screen (log.info) and to a file (predictions.log). 
+Each line is JSON with fixed fields: a structured log. Very old patients also produce a WARNING.
+
+- Monitoring: /monitor reads the log and summarises the last 50 predictions. 
+If the average patient age has moved more than 10 years away from the training data, it reports data drift.
+
+
+Next run
+docker build -t hims-model:1.0 .
+docker run -d --name hims-model -p 8000:8000 hims-model:1.0
+
+Concept: this is the notes' path from training to production: train → package → serve. 
+The image holds the API and the model file. train_model.py is left out, because the server only uses the model;
+ it never trains it. That's the difference between training and inference.
+
+You can check the logs using command : docker logs hims-model
+
+
+To clean up:
+docker stop hims-model
+docker rm hims-model
+
+###############################
+Deployment makes the model usable: train → save → package → serve.
+Logging records every prediction with its model version, using structured logs and no personal data.
+Monitoring watches the system ("is it up and fast?") and the data ("do patients still look like the training data?").
+Models get worse silently when the world changes. Monitoring catches it, and retraining fixes it.
