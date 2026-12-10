@@ -4,3 +4,16 @@ If any test fails, everything stops, so broken code never reaches the hospital.
 
 We'll build one pipeline with three stages:
 push code  →  1. TEST  →  2. BUILD image  →  3. DEPLOY (waits for your approval)
+
+############
+CI/CD is an automatic assembly line for code. Each time we push a change to GitHub, a pipeline starts on its own. 
+First it tests the code by running our 5 checks on the HIMS API, such as "the risk score is never above 1". 
+If the tests pass, it builds a Docker image of the API and saves it in GitHub's image store, tagged with the commit ID. 
+Finally it deploys that image to the hospital server. If any step fails, the pipeline stops and nothing broken ever reaches users. 
+When we removed the limit on the risk score, the test caught a score of 14.01 and the pipeline stopped straight away.
+
+CI (Continuous Integration) means every change is tested automatically. 
+CD means every tested change is released automatically. 
+With Continuous Delivery, the pipeline gets everything ready but waits for a person to click "approve" before releasing.
+With Continuous Deployment, it releases on its own with no approval.
+Every version is kept in the image store, so if a bad version is ever released, we can roll back by running the previous one again.
